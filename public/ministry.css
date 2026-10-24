@@ -113,3 +113,27 @@
 /* Tighter rhythm: less empty space beside the photo grid. */
 .ministry-intro{align-items:center;padding-top:clamp(4rem,7vw,7rem);padding-bottom:clamp(4rem,7vw,7rem)}
 .ministry-features{padding-top:clamp(4rem,7vw,7rem);padding-bottom:clamp(4rem,7vw,7rem)}
+
+/* ==========================================================================
+   Warm & welcoming palette (October 2026), shared with the main site.
+   Audacious: bold terracotta with honey buttons. CITIYOUTHS: honey on cream.
+   Photos and logos are never tinted.
+   ========================================================================== */
+.ministry{--ministry-ink:#1F2A44;--ministry-paper:#FFFBF5;--ministry-line:rgba(70,48,22,.18);--ministry-accent:#B24A26;--ministry-accent-ink:#fff}
+.ministry--youth{--ministry-ink:#1F2A44;--ministry-paper:#FBF3E4;--ministry-line:rgba(70,48,22,.2);--ministry-accent:#D9A03F;--ministry-accent-ink:#1F2A44}
+.ministry ::selection{background:#F2CF8C;color:#1F2A44}
+.ministry--audacious .ministry-hero{background:#B24A26}
+.ministry--audacious .ministry-hero .ministry-button,.ministry--audacious .ministry-invite .ministry-button{background:#D9A03F;color:#1F2A44}
+.ministry--audacious .ministry-hero :focus-visible{outline-color:#F2CF8C}
+.ministry--audacious .ministry-meet{background:#1F2A44;color:#FFFBF5}
+.ministry--youth .ministry-meet{background:#D9A03F;color:#1F2A44}
+.ministry--audacious .ministry-features{background:#F8EEE2}
+.ministry-button{border-radius:3px;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}
+.ministry-button:is(:hover,:focus-visible){transform:translateY(-1px);box-shadow:0 8px 20px rgba(70,48,22,.2);filter:brightness(1.05)}
+.ministry-features article span{background:var(--ministry-accent)}
+.ministry--youth .ministry-features article span{background:#B97E1E}
+.ministry-hero-visual figcaption{background:linear-gradient(transparent,rgba(31,32,48,.78))}
+.ministry-header{background:var(--ministry-paper)}
+.ministry-header.is-scrolled{box-shadow:0 6px 28px rgba(70,48,22,.1)}
+.ministry-gallery img,.ministry-mosaic img{border-radius:6px}
+.ministry-footer a:is(:hover,:focus-visible){color:#F2CF8C}
