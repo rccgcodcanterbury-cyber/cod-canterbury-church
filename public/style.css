@@ -343,7 +343,7 @@ button:disabled{cursor:wait;opacity:.65}
    Photos and the RCCG logo are never tinted; only overlays change colour.
    ========================================================================== */
 :root{
-  --ink:#1F2A44;--ink-2:#1F2A44;--paper:#FBF6EE;--white:#FFFDF8;
+  --ink:#3B2A1F;--ink-2:#2B2420;--paper:#FBF6EE;--white:#FFFDF8;
   --surface-muted:#F3E8D6;--surface-soft:#F8F0E3;
   --accent:#A9482A;--accent-dark:#8E3B21;--gold:#D9A03F;--gold-deep:#85561A;--gold-light:#F2CF8C;
   --muted:#665A4C;--line:rgba(70,48,22,.18);
@@ -372,7 +372,9 @@ body{background:var(--paper)}
 .event-row{border-bottom-color:rgba(217,160,63,.55)}
 
 /* Surfaces: cream page, sand bands, warm-white cards. */
-.header{background:rgba(251,246,238,.96);backdrop-filter:saturate(140%) blur(10px)}
+/* No backdrop-filter here: it would make the fixed menu overlay resolve
+   against the header instead of the screen, collapsing it to a sliver. */
+.header{background:var(--paper)}
 .header.is-scrolled,.ministry-header.is-scrolled{box-shadow:0 6px 28px rgba(70,48,22,.1)}
 .sermon-rail{background:var(--surface-soft)}
 .next-generation,.visit-contact,.first-visit-callout,.next-steps-grid>a:hover,.next-steps-grid>a:focus-visible{background:var(--surface-muted)}
@@ -389,14 +391,44 @@ body{background:var(--paper)}
 .page-intro{background:var(--surface-soft);box-shadow:0 0 0 100vmax var(--surface-soft);clip-path:inset(0 -100vmax);border-top:0}
 
 /* Dark bands and photo overlays move from cold blue to warm navy. */
-.hero-slide:after{background:linear-gradient(90deg,rgba(31,32,48,.8) 0%,rgba(31,32,48,.5) 45%,rgba(31,32,48,.14) 78%,rgba(31,32,48,.3) 100%)}
-.home-page .hero-slide:after{background:linear-gradient(90deg,rgba(31,32,48,.86),rgba(31,32,48,.5)),linear-gradient(0deg,rgba(31,32,48,.45),transparent 45%)}
+.hero-slide:after{background:linear-gradient(90deg,rgba(43,33,24,.8) 0%,rgba(43,33,24,.5) 45%,rgba(43,33,24,.14) 78%,rgba(43,33,24,.3) 100%)}
+.home-page .hero-slide:after{background:linear-gradient(90deg,rgba(43,33,24,.86),rgba(43,33,24,.5)),linear-gradient(0deg,rgba(43,33,24,.45),transparent 45%)}
 .hero-slider-copy .hero-service-time{color:var(--gold-light)}
-.hero-arrow{background:rgba(31,32,48,.3)}
-.home-page .hero-slider-controls{background:rgba(31,32,48,.45)}
-.next-generation-card::after{background:linear-gradient(transparent 15%,rgba(31,32,48,.9))}
+.hero-arrow{background:rgba(43,33,24,.3)}
+.home-page .hero-slider-controls{background:rgba(43,33,24,.45)}
+.next-generation-card::after{background:linear-gradient(transparent 15%,rgba(43,33,24,.92))}
 .next-generation-card span,.next-generation-card svg{color:var(--gold-light)}
 .home-page .next-generation .section-heading>p{color:#E9DFCF}
 .copyright{color:#E9DFCF;border-top-color:rgba(233,223,207,.3)}
 footer a:is(:hover,:focus-visible){color:var(--gold-light)}
-dialog::backdrop{background:rgba(31,32,48,.88)}
+dialog::backdrop{background:rgba(43,33,24,.88)}
+
+/* --------------------------------------------------------------------------
+   Responsive corrections
+   The header previously carried two overlapping mobile-menu systems (one at
+   900px, one at 1100px), so laptops at 901-1100px were given the phone menu.
+   The full navigation now returns from 901px up; below that, one menu.
+   -------------------------------------------------------------------------- */
+@media(min-width:901px){
+  .menu-toggle{display:none}
+  .header-inner{height:88px;gap:clamp(1rem,2vw,2rem)}
+  .header nav,.header nav.open{display:flex;position:static;inset:auto;align-items:center;
+    gap:clamp(.7rem,1.35vw,1.5rem);padding:0;background:none;border-top:0;box-shadow:none;
+    overflow:visible;animation:none;max-width:none}
+  .header nav>a:not(.button){font-family:var(--sans);font-size:clamp(.76rem,1.05vw,.88rem);
+    font-weight:500;min-height:0;border-bottom:0;padding:0;line-height:1.4}
+  .header nav>a:not(.button)::after{display:block}
+  .header nav .button{grid-column:auto;max-width:none;margin-top:0;min-height:0;
+    padding:.8rem clamp(.8rem,1.2vw,1.35rem);font-size:clamp(.72rem,.95vw,.85rem)}
+}
+
+/* Mid-width layouts that previously left a stranded button or a wide gap. */
+@media(min-width:601px) and (max-width:1100px){
+  .sunday-details-inner{grid-template-columns:1fr 1.4fr;row-gap:20px}
+  .sunday-details-inner>.button{grid-column:1/-1;justify-self:start}
+}
+.home-connect .actions{flex-wrap:wrap;gap:16px 24px}
+@media(max-width:1100px){
+  .home-connect{gap:40px}
+  .home-connect aside{border-left-width:3px}
+}
