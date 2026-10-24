@@ -9,10 +9,10 @@ let supabase, staffRole = null, queue = 'contacts', rows = [], selected = null, 
 
 // "done" statuses are hidden by the default Open view.
 const queues = {
-  contacts: {table: 'contact_enquiries', label: 'Enquiries', icon: 'mail', color: '#0a84ff', statuses: ['new','in_progress','responded','closed'], done: ['responded','closed'], subject: 'Your message to City of David Canterbury', scope: q => q.neq('topic','prayer')},
-  prayer: {table: 'contact_enquiries', label: 'Prayer requests', icon: 'heart', color: '#bf5af2', statuses: ['new','in_progress','responded','closed'], done: ['responded','closed'], subject: 'Your prayer request', scope: q => q.eq('topic','prayer')},
-  visitors: {table: 'first_time_visitors', label: 'Visitors', icon: 'home', color: '#30b158', statuses: ['new','contacted','connected','closed'], done: ['connected','closed'], subject: 'Your visit to City of David Canterbury', scope: q => q},
-  testimonies: {table: 'testimonies', label: 'Testimonies', icon: 'quote', color: '#c69214', statuses: ['submitted','in_review','changes_requested','approved','declined','scheduled','delivered','shared'], done: ['declined','delivered','shared'], subject: 'Your testimony', scope: q => q}
+  contacts: {table: 'contact_enquiries', label: 'Enquiries', icon: 'mail', color: '#0a84ff', statuses: ['new','in_progress','responded','closed'], done: ['responded','closed'], replyKind: 'contact', scope: q => q.neq('topic','prayer')},
+  prayer: {table: 'contact_enquiries', label: 'Prayer requests', icon: 'heart', color: '#bf5af2', statuses: ['new','in_progress','responded','closed'], done: ['responded','closed'], replyKind: 'prayer', scope: q => q.eq('topic','prayer')},
+  visitors: {table: 'first_time_visitors', label: 'Visitors', icon: 'home', color: '#30b158', statuses: ['new','contacted','connected','closed'], done: ['connected','closed'], replyKind: 'first_time_visitor', scope: q => q},
+  testimonies: {table: 'testimonies', label: 'Testimonies', icon: 'quote', color: '#c69214', statuses: ['submitted','in_review','changes_requested','approved','declined','scheduled','delivered','shared'], done: ['declined','delivered','shared'], replyKind: 'testimony', scope: q => q}
 };
 // What each staff role can open. Row-level security enforces the same rules in the database.
 const access = {
@@ -346,25 +346,41 @@ function selectRow(index){
 
 async function renderRecord(row){
   const testimony = queue === 'testimonies'; let events = [];
-  if(testimony){const {data} = await supabase.from('testimony_review_events').select('*').eq('testimony_id', row.id).order('created_at', {ascending:false}); events = data || []}
+  const replyKind = queues[queue].replyKind;
+  const [replyResult] = await Promise.all([
+    supabase.from('intake_replies').select('*').eq('record_kind', replyKind).eq('record_id', row.id).order('created_at', {ascending:true}),
+    testimony ? supabase.from('testimony_review_events').select('*').eq('testimony_id', row.id).order('created_at', {ascending:false}).then(({data}) => {events = data || []}) : null
+  ]);
+  const replies = replyResult.data || [];
   const info = queue === 'visitors'
     ? [['Visiting', row.visit_date ? londonDate(noon(row.visit_date), {weekday:'long', day:'numeric', month:'long'}) : ''], ['Town or city', row.town_or_city], ['Coming as', row.party_size ? plural(row.party_size, 'person', 'people') : ''], ['Contact by', row.preferred_contact && row.preferred_contact !== 'none' ? title(row.preferred_contact) : 'No follow-up requested'], ['Phone', row.phone]]
     : testimony ? [['Phone', row.phone], ['Share online', row.online_sharing_consent ? 'Allowed' : 'Not allowed'], ['Use their name', row.name_sharing_consent ? 'Allowed' : 'Not allowed']]
     : [['Topic', title(row.topic)], ['Sent from', sourceNames[row.source] || row.source]];
   const body = testimony ? row.testimony : queue === 'visitors' ? '' : row.message;
-  const mail = `mailto:${encodeURIComponent(row.email)}?subject=${encodeURIComponent(queues[queue].subject)}`;
   const stale = !queues[queue].done.includes(row.status) && daysSince(row.created_at) >= 2;
   detail.innerHTML = `<button class="back-button" type="button" id="back-to-list"><svg viewBox="0 0 10 17" aria-hidden="true"><path d="M8.5 1.5 1.5 8.5l7 7"/></svg>${queues[queue].label}</button>
     <div class="record-head">${avatar(row.full_name, 'large')}<div><h2>${safe(row.full_name)}</h2><p>${safe(row.email)}</p><p class="record-when">${icon('clock')}Received ${dateLabel(row.created_at)}${stale ? ` · <strong>waiting ${waited(row.created_at)}</strong>` : ''}</p></div></div>
-    <div class="action-bar"><a class="action primary-action" href="${safe(mail)}">${icon('reply')}<span>Reply</span></a>${row.phone ? `<a class="action" href="tel:${safe(encodeURIComponent(row.phone.replace(/\s+/g, '')))}">${icon('phone')}<span>Call</span></a>` : ''}<button class="action" type="button" id="copy-email">${icon('mail')}<span>Copy email</span></button></div>
+    <div class="action-bar"><button class="action primary-action" type="button" id="jump-to-reply">${icon('reply')}<span>Reply</span></button>${row.phone ? `<a class="action" href="tel:${safe(encodeURIComponent(row.phone.replace(/\s+/g, '')))}">${icon('phone')}<span>Call</span></a>` : ''}<button class="action" type="button" id="copy-email">${icon('mail')}<span>Copy email</span></button></div>
     ${body ? `<div class="record-body">${safe(body)}</div>` : ''}
     <div class="info-list">${info.filter(([, value]) => value !== null && value !== undefined && value !== '').map(([label, value]) => `<div class="row"><span class="row-main">${label}</span><span class="row-value">${safe(value)}</span></div>`).join('')}</div>
     ${testimony ? testimonyForm(row) : `<section class="status-section" aria-labelledby="status-title"><h3 id="status-title">Status</h3><div class="status-steps" role="group" aria-label="Set status">${queues[queue].statuses.map(status => `<button type="button" data-status-set="${status}" aria-pressed="${row.status === status}">${row.status === status ? icon('check') : ''}${title(status)}</button>`).join('')}</div><p class="status-hint">Tap to update. Closed items stay on record; choose “All” to see them.</p></section>`}
+    <section class="reply-section" aria-labelledby="reply-title">
+      <h3 id="reply-title">Replies${replies.length ? ` <span class="reply-count">${replies.length}</span>` : ''}</h3>
+      <div class="reply-thread">${replies.length ? replies.map(reply => `<article class="reply-item"><header><strong>${safe(reply.sent_by_email || 'Church office')}</strong><time datetime="${safe(reply.created_at)}">${dateLabel(reply.created_at)}</time></header><p>${safe(reply.body)}</p></article>`).join('') : '<p class="reply-empty">No reply has been sent yet.</p>'}</div>
+      <form id="reply-form">
+        <label class="sr-only" for="reply-body">Your reply</label>
+        <textarea id="reply-body" name="body" maxlength="5000" rows="4" placeholder="Write a reply to ${safe(String(row.full_name).split(/\s+/)[0])}…" required></textarea>
+        <div class="reply-foot"><small>Emailed to ${safe(row.email)}. Their answer comes back to the church inbox.</small><button class="primary" type="submit">Send reply</button></div>
+      </form>
+    </section>
     ${events.length ? `<section class="record-history"><h3>Review history</h3>${events.map(event => `<div class="history-item"><strong>${safe(readable(event.action))}</strong> · ${dateLabel(event.created_at)}${event.member_message ? `\n${safe(event.member_message)}` : ''}${event.proposed_wording ? `\n\nSuggested wording:\n${safe(event.proposed_wording)}\nMember confirmed: ${event.member_confirmed_wording ? 'yes' : 'no'}` : ''}</div>`).join('')}</section>` : ''}`;
+  $('#reply-form').addEventListener('submit', sendReply);
   if(testimony){const form = $('#record-action-form'); form.addEventListener('submit', saveReview); form.addEventListener('input', () => delete form.dataset.reviewKey)}
   else detail.querySelectorAll('[data-status-set]').forEach(button => button.addEventListener('click', () => setStatus(button.dataset.statusSet)));
   $('#back-to-list').addEventListener('click', () => {split.classList.remove('show-detail'); list.querySelector('[aria-current="true"]')?.focus()});
   $('#copy-email').addEventListener('click', async () => {try{await navigator.clipboard.writeText(row.email); toast('Email address copied.')}catch{toast(row.email)}});
+  // Reply stays inside the dashboard: jump to the box rather than opening a mail app.
+  $('#jump-to-reply').addEventListener('click', () => {const box = $('#reply-body'); box.scrollIntoView({behavior:'smooth', block:'center'}); box.focus({preventScroll:true})});
   split.classList.add('show-detail'); detail.focus({preventScroll:true});
   if(matchMedia('(max-width:760px)').matches) window.scrollTo(0, 0);
 }
@@ -383,6 +399,21 @@ async function writeStatus(name, id, values){
   if(error){detail.querySelectorAll('[data-status-set]').forEach(button => button.disabled = false); toast('Could not save this update. Please try again.', {bad:true}); return false}
   if(queue === name){await loadQueue(); const index = rows.findIndex(row => row.id === id); if(index >= 0) selectRow(index)}
   return true;
+}
+
+// Emails the person who filled in the form and keeps a copy on the record.
+async function sendReply(event){
+  event.preventDefault(); if(!selected) return;
+  const form = event.currentTarget, body = String(new FormData(form).get('body') || '').trim();
+  if(!body) return;
+  const button = form.querySelector('button[type="submit"]'); button.disabled = true;
+  form.dataset.replyKey ||= crypto.randomUUID();
+  const session = await supabase.auth.getSession();
+  const response = await fetch('/api/reply', {method:'POST', headers:{'content-type':'application/json', authorization:`Bearer ${session.data.session?.access_token || ''}`}, body: JSON.stringify({kind: queues[queue].replyKind, record_id: selected.id, reply_key: form.dataset.replyKey, body})});
+  const result = await response.json().catch(() => ({}));
+  if(!response.ok){button.disabled = false; toast(result.error || 'The reply could not be sent. Please try again.', {bad:true}); return}
+  toast(result.recorded ? 'Reply sent.' : 'Reply sent, but the saved copy failed.');
+  await renderRecord(selected);
 }
 
 async function saveReview(event){

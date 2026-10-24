@@ -247,6 +247,23 @@ button.row:active{background:rgba(0,0,0,.06)}
 .record-actions .primary{margin-top:6px}
 .consent-check{display:flex;gap:10px;align-items:center;font-weight:500!important;color:var(--label)!important}
 .consent-check input{width:20px;height:20px;accent-color:var(--tint)}
+/* Replies: what the church office has emailed this person, and a box to add more. */
+.reply-section{margin-top:24px;border-top:.5px solid var(--separator);padding-top:18px}
+.reply-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--tint-soft);color:var(--tint);font-size:12px;font-weight:600;vertical-align:middle}
+.reply-thread{display:grid;gap:10px;margin-bottom:14px}
+.reply-item{background:var(--tint-soft);border-radius:14px;padding:12px 14px}
+.reply-item header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:5px}
+.reply-item header strong{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reply-item header time{flex:none;font-size:12px;color:var(--secondary)}
+.reply-item p{margin:0;white-space:pre-wrap;line-height:1.5;word-break:break-word}
+.reply-empty{margin:0 0 14px;color:var(--secondary);font-size:14px}
+#reply-form textarea{width:100%;border:0;border-radius:12px;background:var(--fill);padding:12px 14px;resize:vertical;min-height:96px}
+#reply-form textarea:focus{outline:2px solid rgba(7,80,181,.3);outline-offset:0}
+.reply-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:10px;flex-wrap:wrap}
+.reply-foot small{flex:1;min-width:0;color:var(--secondary);font-size:13px}
+.reply-foot .primary{width:auto;margin:0;flex:none;padding:11px 20px;font-size:15px;border-radius:12px}
+@media(max-width:760px){.reply-foot .primary{width:100%}}
+
 .record-history{margin-top:24px}
 .history-item{padding:10px 0;border-top:.5px solid var(--separator);font-size:14px;white-space:pre-wrap}
 

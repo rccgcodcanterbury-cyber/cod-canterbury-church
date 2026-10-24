@@ -39,6 +39,15 @@ The office is an iOS-style app with four tabs (bottom tab bar on phones):
 Pastoral contacts see Inbox and Attendance; testimony reviewers see
 Testimonies only; other roles see a short "no sections" message.
 
+Replies: staff can email the person back from inside a submission. `/api/reply`
+checks the signed-in staff member, re-reads the record with their own token (so
+row-level security decides what they may reply to), sends through Resend from
+`RESEND_FROM` with a Reply-To of `RESEND_REPLY_TO` (default
+rccgcodcanterbury@gmail.com), then saves a copy in `public.intake_replies`.
+Sending and reading replies is administrator-only; widen the two policies in the
+migration if other church office roles are added later. The person's answer arrives in the church inbox, not the
+dashboard. Needs migration `20261025090000_intake_replies.sql`.
+
 New-submission alerts: when a form is saved, `/api/intake` emails the church
 office through Resend ("New prayer request", "New enquiry", "New first-visit
 form" or "New testimony") with a link to the inbox. The email never contains the
