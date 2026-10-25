@@ -40,6 +40,26 @@ test('spam, failures and missing email settings send no alert',async()=>{
  assert.equal(emails.length,0);
 });
 
+test('a testimony goes to whoever answers it, copying the church office',async()=>{
+ const {fetcher,emails}=provider(201);
+ const routed={...env,ALERT_EMAIL:'rccgcodcanterbury@gmail.com',TESTIMONY_EMAIL:'zkazuga@example.test'};
+ await sendIntakeAlert({kind:'testimony'},routed,fetcher);
+ assert.deepEqual(emails[0].body.to,['zkazuga@example.test']);
+ assert.deepEqual(emails[0].body.cc,['rccgcodcanterbury@gmail.com']);
+ // Everything else stays with the church office alone, with nobody copied in.
+ for(const other of [{kind:'contact',topic:'prayer'},{kind:'contact',topic:'general'},{kind:'first_time_visitor'}]){
+  emails.length=0;
+  await sendIntakeAlert(other,routed,fetcher);
+  assert.deepEqual(emails[0].body.to,['rccgcodcanterbury@gmail.com'],JSON.stringify(other));
+  assert.equal(emails[0].body.cc,undefined,'no copy for '+JSON.stringify(other));
+ }
+ // Without a responder set, testimonies simply stay with the church office.
+ emails.length=0;
+ await sendIntakeAlert({kind:'testimony'},{...env,ALERT_EMAIL:'rccgcodcanterbury@gmail.com'},fetcher);
+ assert.deepEqual(emails[0].body.to,['rccgcodcanterbury@gmail.com']);
+ assert.equal(emails[0].body.cc,undefined);
+});
+
 test('each form type has its own subject and recipients can be changed',async()=>{
  const {fetcher,emails}=provider(201);
  const custom={...env,ALERT_EMAIL:'pastor@example.org, office@example.org'};

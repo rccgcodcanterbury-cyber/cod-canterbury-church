@@ -65,7 +65,8 @@ New-submission alerts: when a form is saved, `/api/intake` emails the church
 office through Resend ("New prayer request", "New enquiry", "New first-visit
 form" or "New testimony") with a link to the inbox. The email never contains the
 person's name, contact details or message. It goes to `ALERT_EMAIL` (comma-separated)
-or, by default, rccgcodcanterbury@gmail.com, and needs `RESEND_API_KEY` and
+or, by default, rccgcodcanterbury@gmail.com. A new testimony instead goes to
+`TESTIMONY_EMAIL` with the office address copied in. Needs `RESEND_API_KEY` and
 `RESEND_FROM` in Netlify. Spam, failed saves and missing settings send nothing.
 
 Records are kept; nothing is deleted automatically. The earlier nightly
