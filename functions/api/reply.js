@@ -33,7 +33,9 @@ export async function onRequest({request,env},fetcher=fetch){
 
  let record;
  try{
-  const response=await fetcher(`${url}/rest/v1/${tables[kind]}?id=eq.${encodeURIComponent(input.record_id)}&select=id,full_name,email`,{headers});
+  // Enquiries carry the website they came from, so a ministry reply stays with that site.
+  const columns=tables[kind]==='contact_enquiries'?'id,full_name,email,source':'id,full_name,email';
+  const response=await fetcher(`${url}/rest/v1/${tables[kind]}?id=eq.${encodeURIComponent(input.record_id)}&select=${columns}`,{headers});
   record=(await response.json())?.[0];
  }catch{return json(503,{error:'Could not open that submission.'})}
  if(!record?.email)return json(403,{error:'You do not have access to that submission.'});
@@ -54,7 +56,7 @@ export async function onRequest({request,env},fetcher=fetch){
  try{
   const response=await fetcher(`${url}/rest/v1/intake_replies?on_conflict=reply_key`,{method:'POST',
    headers:{...headers,prefer:'resolution=ignore-duplicates,return=minimal'},
-   body:JSON.stringify({reply_key:input.reply_key,record_kind:kind,record_id:input.record_id,sent_by:user.id,sent_by_email:user.email,body})});
+   body:JSON.stringify({reply_key:input.reply_key,record_kind:kind,record_id:input.record_id,sent_by:user.id,sent_by_email:user.email,body,source:record.source??null})});
   recorded=response.ok;
  }catch{/* The email was sent; only the saved copy is missing. */}
  return json(200,{ok:true,recorded});

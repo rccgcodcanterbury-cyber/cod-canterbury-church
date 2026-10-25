@@ -36,8 +36,21 @@ The office is an iOS-style app with four tabs (bottom tab bar on phones):
   11:30 am services. It does not identify individual worshippers, and a
   first-visit form is not an attendance count.
 
-Pastoral contacts see Inbox and Attendance; testimony reviewers see
-Testimonies only; other roles see a short "no sections" message.
+Three church office areas, set by the staff role:
+
+| Role | Area | Sees |
+|---|---|---|
+| `admin` | City of David | Everything |
+| `audacious_admin` | Audacious | Inbox and Insights for the Audacious website only |
+| `youth_admin` | CITIYOUTHS | Inbox and Insights for the CITIYOUTHS website only |
+
+Ministry admins are limited by the enquiry's `source` column and by
+`private.caller_site()`, which also scopes `site_traffic_report()`. Prayer
+requests stay with the administrator whichever website they came from.
+Testimonies and first-visit forms only exist on the main site, so they stay with
+the administrator too. Pastoral contacts see Inbox and Attendance; testimony
+reviewers see Testimonies only; other roles see a short "no sections" message.
+Needs migration `20261026090000_ministry_admins.sql`.
 
 Replies: staff can email the person back from inside a submission. `/api/reply`
 checks the signed-in staff member, re-reads the record with their own token (so

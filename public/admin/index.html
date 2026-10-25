@@ -56,7 +56,7 @@
 
     <div class="app hidden" id="dashboard">
       <header class="app-bar">
-        <div class="app-brand"><img class="app-icon small" src="/admin/logo.webp" alt="" width="34" height="34"><span><strong>City of David</strong><small>Church office</small></span></div>
+        <div class="app-brand"><img class="app-icon small" src="/admin/logo.webp" alt="" width="34" height="34"><span><strong id="app-area">City of David</strong><small>Church office</small></span></div>
         <nav class="tab-bar" role="tablist" aria-label="Church office sections" id="tab-bar">
           <button role="tab" type="button" id="tab-overview" aria-controls="view-overview" data-tab="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z"/></svg><span>Overview</span></button>
           <button role="tab" type="button" id="tab-inbox" aria-controls="view-inbox" data-tab="inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.5 6 5h12l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 13.5H8a4 4 0 0 0 8 0h4.5"/></svg><span>Inbox</span><i class="tab-badge" id="inbox-badge" hidden></i></button>
@@ -106,7 +106,7 @@
       </section>
 
       <section class="view" id="view-insights" role="tabpanel" aria-labelledby="tab-insights" tabindex="-1" hidden>
-        <header class="large-title"><div><p>Main site, Audacious and CITIYOUTHS</p><h1>Insights</h1></div>
+        <header class="large-title"><div><p id="insights-scope">Main site, Audacious and CITIYOUTHS</p><h1>Insights</h1></div>
           <div class="segmented compact" role="radiogroup" aria-label="Date range" id="range-picker">
             <button type="button" role="radio" data-days="7">7D</button><button type="button" role="radio" data-days="30">30D</button><button type="button" role="radio" data-days="90">90D</button><button type="button" role="radio" data-days="365">12M</button>
           </div>

@@ -6,20 +6,25 @@ const $ = selector => document.querySelector(selector);
 const loginPanel = $('#login-panel'), passwordPanel = $('#password-panel'), noAccessPanel = $('#no-access-panel'), dashboard = $('#dashboard');
 const message = $('#login-message'), list = $('#queue-items'), detail = $('#record-panel'), filter = $('#queue-filter'), search = $('#queue-search'), split = $('#inbox-split');
 let supabase, staffRole = null, queue = 'contacts', rows = [], selected = null, rangeDays = 30, metric = 'visitors', report = null, toastTimer, searchTimer;
+let visibleSites = ['main','audacious','youth'];
 
 // "done" statuses are hidden by the default Open view.
 const queues = {
-  contacts: {table: 'contact_enquiries', label: 'Enquiries', icon: 'mail', color: '#0a84ff', statuses: ['new','in_progress','responded','closed'], done: ['responded','closed'], replyKind: 'contact', scope: q => q.neq('topic','prayer')},
+  contacts: {table: 'contact_enquiries', label: 'Enquiries', icon: 'mail', color: '#0a84ff', statuses: ['new','in_progress','responded','closed'], done: ['responded','closed'], replyKind: 'contact', scope: q => {const site = mySite(); q = q.neq('topic','prayer'); return site ? q.eq('source', site) : q}},
   prayer: {table: 'contact_enquiries', label: 'Prayer requests', icon: 'heart', color: '#bf5af2', statuses: ['new','in_progress','responded','closed'], done: ['responded','closed'], replyKind: 'prayer', scope: q => q.eq('topic','prayer')},
   visitors: {table: 'first_time_visitors', label: 'Visitors', icon: 'home', color: '#30b158', statuses: ['new','contacted','connected','closed'], done: ['connected','closed'], replyKind: 'first_time_visitor', scope: q => q},
   testimonies: {table: 'testimonies', label: 'Testimonies', icon: 'quote', color: '#c69214', statuses: ['submitted','in_review','changes_requested','approved','declined','scheduled','delivered','shared'], done: ['declined','delivered','shared'], replyKind: 'testimony', scope: q => q}
 };
 // What each staff role can open. Row-level security enforces the same rules in the database.
+// `site` limits a ministry admin to submissions and figures from their own website.
 const access = {
-  admin: {tabs: ['overview','inbox','insights','attendance'], queues: ['contacts','prayer','visitors','testimonies']},
-  pastoral_contact: {tabs: ['inbox','attendance'], queues: ['contacts','visitors']},
-  testimony_reviewer: {tabs: ['inbox'], queues: ['testimonies']}
+  admin: {tabs: ['overview','inbox','insights','attendance'], queues: ['contacts','prayer','visitors','testimonies'], area: 'City of David'},
+  audacious_admin: {tabs: ['inbox','insights'], queues: ['contacts'], site: 'audacious', area: 'Audacious'},
+  youth_admin: {tabs: ['inbox','insights'], queues: ['contacts'], site: 'youth', area: 'CITIYOUTHS'},
+  pastoral_contact: {tabs: ['inbox','attendance'], queues: ['contacts','visitors'], area: 'City of David'},
+  testimony_reviewer: {tabs: ['inbox'], queues: ['testimonies'], area: 'City of David'}
 };
+const mySite = () => access[staffRole]?.site || null;
 const tones = {new:'blue',submitted:'blue',in_progress:'orange',in_review:'orange',contacted:'orange',changes_requested:'purple',responded:'green',connected:'green',approved:'green',scheduled:'green',declined:'red'};
 const sites = {main: ['Main site','var(--site-main)'], audacious: ['Audacious','var(--site-audacious)'], youth: ['CITIYOUTHS','var(--site-youth)']};
 const actions = {visit_clicks:['Plan your visit','home','#30b158'], directions_clicks:['Directions','pin','#32ade6'], sermon_plays:['Sermon plays','play','#ff3b30'], form_submits:['Forms sent','send','#ff9500'], give_page_views:['Give page visits','heart','#ff2d55'], social_clicks:['Social links','share','#5856d6']};
@@ -251,7 +256,7 @@ async function latestSubmissions(){
 const metrics = {visitors:['Visitors','visitors','eye'], pageviews:['Page views','pageviews','page'], give_clicks:['Offering clicks','give_clicks','pound']};
 
 async function loadInsights(){
-  if(staffRole !== 'admin') return;
+  if(!allowed('tabs', 'insights')) return;
   const body = $('#insights-body');
   body.innerHTML = '<div class="card skeleton" style="height:320px"></div>';
   const {data, error} = await supabase.rpc('site_traffic_report', {p_days: rangeDays});
@@ -261,7 +266,10 @@ async function loadInsights(){
     return;
   }
   const t = report.totals, p = report.previous;
-  const siteRows = Object.entries(sites).map(([key, [name, color]]) => ({label: name, value: report.sites?.[key]?.visitors || 0, color}));
+  visibleSites = Object.keys(report.sites || {}).filter(key => sites[key]);
+  if(!visibleSites.length) visibleSites = [mySite() || 'main'];
+  $('#insights-scope').textContent = visibleSites.length > 1 ? 'Main site, Audacious and CITIYOUTHS' : sites[visibleSites[0]][0];
+  const siteRows = visibleSites.map(key => ({label: sites[key][0], value: report.sites?.[key]?.visitors || 0, color: sites[key][1]}));
   const deviceTotal = Object.values(report.devices || {}).reduce((sum, value) => sum + Number(value), 0);
   const regionName = code => {try{return new Intl.DisplayNames(['en-GB'], {type:'region'}).of(code)}catch{return code}};
   const listOr = (items, empty) => items.length ? items.join('') : `<p class="list-empty">${empty}</p>`;
@@ -269,7 +277,7 @@ async function loadInsights(){
     <section class="card hero-chart">
       <div class="metric-switch" role="tablist" aria-label="Chart" id="metric-switch">${Object.entries(metrics).map(([key, [label, field, iconName]]) => `<button type="button" role="tab" data-metric="${key}"><span class="tile-label">${icon(iconName)}${label}</span><strong>${number(t[field])}</strong><small>${change(Number(t[field]), Number(p[field]))} vs previous ${rangeDays === 365 ? '12 months' : `${rangeDays} days`}</small></button>`).join('')}</div>
       <div class="chart" id="traffic-chart"></div>
-      <div class="chart-foot"><div class="legend">${Object.values(sites).map(([name, color]) => `<span><i style="background:${color}"></i>${name}</span>`).join('')}</div><p id="chart-note"></p></div>
+      <div class="chart-foot"><div class="legend">${visibleSites.map(key => `<span><i style="background:${sites[key][1]}"></i>${sites[key][0]}</span>`).join('')}</div><p id="chart-note"></p></div>
     </section>
     <div class="columns">
       <section><h2 class="group-title">What people did</h2><div class="list">${Object.entries(actions).map(([key, [label, iconName, color]]) => `<div class="row">${badge(iconName, color)}<span class="row-main"><strong>${label}</strong></span><span class="row-value strong">${number(t[key])}</span><span class="row-delta">${change(Number(t[key]), Number(p[key]))}</span></div>`).join('')}</div></section>
@@ -294,11 +302,11 @@ function renderTraffic(){
   let buckets = [...byDay.values()];
   if(buckets.length > 92){
     const weeks = [];
-    buckets.forEach((entry, index) => {if(index % 7 === 0) weeks.push({day: entry.day, values: {}}); const week = weeks.at(-1); Object.keys(sites).forEach(key => week.values[key] = (week.values[key] || 0) + (entry.values[key] || 0))});
+    buckets.forEach((entry, index) => {if(index % 7 === 0) weeks.push({day: entry.day, values: {}}); const week = weeks.at(-1); visibleSites.forEach(key => week.values[key] = (week.values[key] || 0) + (entry.values[key] || 0))});
     buckets = weeks;
   }
   buckets = buckets.map(entry => ({...entry, label: `${byDay.size > 92 ? 'Week of ' : ''}${londonDate(noon(entry.day), {day:'numeric', month:'short'})}`}));
-  stackChart($('#traffic-chart'), buckets, Object.entries(sites).map(([key, [name, color]]) => ({key, name, color: metric === 'give_clicks' ? 'var(--gold)' : color})), {height: 230, unit: metrics[metric][0].toLowerCase()});
+  stackChart($('#traffic-chart'), buckets, visibleSites.map(key => ({key, name: sites[key][0], color: metric === 'give_clicks' ? 'var(--gold)' : sites[key][1]})), {height: 230, unit: metrics[metric][0].toLowerCase()});
   $('#chart-note').textContent = metric === 'give_clicks' ? 'Clicks on the NatWest giving link. Amounts given stay in NatWest PayIt.' : buckets.length < byDay.size ? 'Grouped by week.' : '';
 }
 
@@ -535,7 +543,8 @@ async function verifyStaff(){
   if(!access[data]){show(noAccessPanel); return}
   const {data:{user}} = await supabase.auth.getUser();
   $('#account-email').textContent = user?.email || '';
-  $('#account-role').textContent = title(data);
+  $('#account-role').textContent = access[data].area + (mySite() ? ' office' : ' · ' + title(data));
+  $('#app-area').textContent = access[data].area;
   $('#account-avatar').textContent = (user?.email || '?')[0].toUpperCase();
   document.querySelectorAll('[data-tab]').forEach(tab => tab.hidden = !allowed('tabs', tab.dataset.tab));
   document.querySelectorAll('[data-queue]').forEach(tab => tab.hidden = !allowed('queues', tab.dataset.queue));
